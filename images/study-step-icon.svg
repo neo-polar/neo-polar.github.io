@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Study Step — 開いた本と潜水艦</title>
+  <rect width="64" height="64" rx="15" fill="#0a293c"/>
+  <g fill="#f4c64b">
+    <path d="M30 17V8h10v5h-5v4z"/>
+    <path d="M18 22l-6-3v12l6-3z"/>
+    <rect x="16" y="16" width="36" height="18" rx="9"/>
+  </g>
+  <g fill="#0a293c">
+    <circle cx="24" cy="25" r="3.5"/>
+    <circle cx="34" cy="25" r="3.5"/>
+    <circle cx="44" cy="25" r="3.5"/>
+  </g>
+  <path fill="#f5fcff" d="M10 34q12 0 20 6v16q-8-7-20-7z"/>
+  <path fill="#87deeb" d="M54 34q-12 0-20 6v16q8-7 20-7z"/>
+</svg>
