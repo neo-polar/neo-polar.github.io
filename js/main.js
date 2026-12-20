@@ -315,21 +315,6 @@ document.querySelectorAll('.member-avatar img').forEach(img => {
   });
 });
 
-/* ─────────────────────────────────────────
-   10. メールアドレス難読化（スパムボット対策）
-   HTMLにアドレスを直書きせず JS で組み立てる
-───────────────────────────────────────── */
-(function buildEmail() {
-  const link = document.getElementById('footerEmail');
-  if (!link) return;
-  // アドレスを分割して bot の単純なスクレイピングを回避
-  const user   = 'Polar22651';
-  const domain = 'gmail';
-  const tld    = 'com';
-  const address = `${user}@${domain}.${tld}`;
-  link.href = `mailto:${address}`;
-  link.textContent = 'Email';
-})();
 function updateDocumentTitles(lang) {
   // lang は 'ja' または 'en'
   const titleEl = document.querySelector('title');

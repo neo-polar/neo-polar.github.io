@@ -103,14 +103,6 @@ window.addEventListener('scroll', () => {
   }
 }, { passive: true });
 
-/* ─── メールアドレス難読化 ─── */
-(function buildEmail() {
-  const link = document.getElementById('footerEmail');
-  if (!link) return;
-  const address = `${'Polar22651'}@${'gmail'}.${'com'}`;
-  link.href = `mailto:${address}`;
-  link.textContent = 'Email';
-})();
 
 /* ─── ニュースレター二重送信防止 ─── */
 /* Newsletter submission handling temporarily disabled.

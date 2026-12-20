@@ -106,6 +106,9 @@ def uses_site_css(page):
     return any(tag == 'link' and urlsplit(value).path.endswith('css/design.css') for tag, key, value in page.links)
 
 
+VERIFICATION_PAGES = {'google003956157db74b8e.html'}
+
+
 def check_security_headers(relative, page, errors):
     if not page.csp:
         errors.append(f'{relative}: missing Content-Security-Policy meta tag')
@@ -121,9 +124,54 @@ def check_security_headers(relative, page, errors):
         for forbidden in FORBIDDEN_CSP_TOKENS:
             if forbidden in page.csp:
                 errors.append(f'{relative}: CSP must not include {forbidden}')
+        expected_exact = {
+            'default-src': ["'self'"],
+            'script-src': ["'self'"],
+            'connect-src': ["'self'"],
+            'base-uri': ["'self'"],
+            'object-src': ["'none'"],
+            'frame-src': ["'none'"],
+        }
+        for directive, expected_tokens in expected_exact.items():
+            if directive in directives and directives[directive] != expected_tokens:
+                errors.append(f'{relative}: CSP {directive} must be {" ".join(expected_tokens)}')
+        has_form = any(tag == 'form' for tag, _, _ in page.links)
+        expected_form_action = ["'self'", 'https://ssgform.com/s/ewKwQXtld52x'] if has_form else ["'none'"]
+        if 'form-action' in directives and directives['form-action'] != expected_form_action:
+            errors.append(f'{relative}: CSP form-action must be {" ".join(expected_form_action)}')
     referrer = page.meta.get('referrer', '')
     if referrer not in ('strict-origin-when-cross-origin', 'no-referrer'):
         errors.append(f'{relative}: missing or weak referrer policy ({referrer!r})')
+
+
+def check_security_txt(errors):
+    from datetime import datetime, timezone
+    sec_txt = ROOT / '.well-known' / 'security.txt'
+    if not sec_txt.is_file():
+        errors.append('missing .well-known/security.txt')
+        return
+    fields = {}
+    for raw_line in sec_txt.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#'):
+            continue
+        if ':' not in line:
+            errors.append(f'.well-known/security.txt: malformed line {line!r}')
+            continue
+        key, value = line.split(':', 1)
+        fields.setdefault(key.strip(), []).append(value.strip())
+    for required in ('Contact', 'Expires', 'Canonical'):
+        if not fields.get(required):
+            errors.append(f'.well-known/security.txt: missing {required} field')
+    if fields.get('Canonical') and fields['Canonical'] != ['https://neo-polar.github.io/.well-known/security.txt']:
+        errors.append('.well-known/security.txt: Canonical URL mismatch')
+    if fields.get('Expires'):
+        try:
+            expires = datetime.fromisoformat(fields['Expires'][0].replace('Z', '+00:00'))
+            if expires <= datetime.now(timezone.utc):
+                errors.append(f'.well-known/security.txt: Expires is in the past ({fields["Expires"][0]})')
+        except ValueError:
+            errors.append(f'.well-known/security.txt: invalid Expires timestamp ({fields["Expires"][0]!r})')
 
 
 def main():
@@ -140,9 +188,10 @@ def main():
             errors.append(f'{relative}: inline styles conflict with the site CSP; use an external stylesheet')
         for issue in page.security_issues:
             errors.append(f'{relative}: {issue}')
+        if relative not in VERIFICATION_PAGES:
+            check_security_headers(relative, page, errors)
         if uses_site_css(page):
             social_count += 1
-            check_security_headers(relative, page, errors)
             image_url = page.meta.get('og:image', '')
             parsed = urlsplit(image_url)
             if parsed.scheme != 'https' or parsed.netloc != 'neo-polar.github.io':
@@ -171,6 +220,9 @@ def main():
             target = (ROOT / unquote(url.path.lstrip('/')) if url.path.startswith('/')
                       else path.parent / unquote(url.path)) if url.path else path
             target = target.resolve()
+            if not target.is_relative_to(ROOT):
+                errors.append(f'{relative}: link escapes repository root ({value})')
+                continue
             if target.is_dir():
                 target /= 'index.html'
             count += 1
@@ -234,6 +286,8 @@ def main():
         if 'User-agent: *' not in robots_text or 'Sitemap: https://neo-polar.github.io/sitemap.xml' not in robots_text:
             errors.append('robots.txt must allow general crawling and declare the sitemap')
 
+    check_security_txt(errors)
+
     locations = []
     sitemap = ROOT / 'sitemap.xml'
     if not sitemap.is_file():
@@ -282,7 +336,7 @@ def main():
                     errors.append(f'{css.name}: missing CSS asset {value}')
     print(f'Checked {len(pages)} HTML files and {count} local references.')
     print(f'Checked social PNG references and dimensions on {social_count} pages.')
-    print('Checked Google favicon, robots.txt and sitemap.xml discovery.')
+    print('Checked Google favicon, robots.txt, security.txt and sitemap.xml discovery.')
     print(f'Checked canonical URLs, descriptions and structured data on {search_count} public pages.')
     if args.compare:
         print(f'Compared text, translations and original links with {args.compare}.')
