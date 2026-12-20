@@ -1,0 +1,5 @@
+Contact: https://github.com/neo-polar/neo-polar.github.io/security/advisories/new
+Contact: mailto:polar-dev@googlegroups.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: ja, en
+Canonical: https://neo-polar.github.io/.well-known/security.txt

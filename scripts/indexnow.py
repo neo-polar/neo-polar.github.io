@@ -36,7 +36,7 @@ def sitemap_pages():
 
 
 def changed_files(before):
-    if not before or set(before) == {'0'}:
+    if not before or set(before) == {'0'} or not re.fullmatch(r'[0-9a-f]{40}', before):
         return None
     result = subprocess.run(['git', 'diff', '--name-only', before, 'HEAD'], cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
