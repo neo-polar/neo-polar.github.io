@@ -56,22 +56,27 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Stage public site files
+        shell: bash
         run: |
           mkdir -p _site
-          tar --exclude='./.git' \
-              --exclude='./.github' \
-              --exclude='./.vscode' \
+          # Do not publish any dotfiles by default. Add only the public reporting file below.
+          tar --exclude='.[^/]*' \
               --exclude='./scripts' \
               --exclude='./README.md' \
               --exclude='./SECURITY.md' \
               --exclude='./_site' \
               -cf - . | tar -xf - -C _site
+          install -Dm644 .well-known/security.txt _site/.well-known/security.txt
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: '_site'
+          include-hidden-files: true
+      - name: Verify security.txt in the Pages artifact
+        shell: bash
+        run: tar -xOf "$RUNNER_TEMP/artifact.tar" ./.well-known/security.txt | cmp -- .well-known/security.txt -
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
